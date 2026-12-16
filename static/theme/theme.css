@@ -1,0 +1,129 @@
+/* Shared colour tokens for every ResumeAI page, light and dark.
+ *
+ * Pages use these roles instead of raw hex, so the theme swaps in one place.
+ * The theme is chosen by theme.js: a saved choice, else the OS setting. The
+ * media-query block covers browsers with JavaScript turned off.
+ *
+ * Dark mode is selected, not inverted: the same warm "paper and ink"
+ * palette, stepped for a dark surface. The nav and the dark feature panels
+ * (top-3 readings, dashboard hero) stay dark in both modes.
+ */
+
+:root {
+  color-scheme: light;
+  --page: #f5f3ee;
+  --surface: #faf9f6;
+  --surface-2: #e8e4db;        /* panel headers, chip trays, inputs */
+  --surface-hover: #ddd8cc;
+  --border: #ccc8be;
+  --hairline: #ebe7de;
+  --text: #1a1814;
+  --text-2: #6b6760;
+  --accent: #2d5a3d;           /* fills: chips, badges, bars */
+  --accent-hover: #4a8f62;
+  --accent-text: #2d5a3d;      /* accent used as text or outline on a surface */
+  --on-accent: #ffffff;
+  --nav-bg: #1a1814;
+  --feature-bg: #1a1814;       /* dark feature panels */
+  --feature-border: transparent;
+  --btn-bg: #1a1814;
+  --btn-text: #faf9f6;
+  --drop-hover-bg: #dff0e7;
+  --soft-accent-bg: #e6f0e9;
+  --soft-accent-border: #b9d2c0;
+  --row-highlight: #eef5f0;
+  --code-bg: #ece8df;
+  --focus-soft: #c7dcca;
+  --error-text: #a12b2b;
+  --error-bg: #f5e3e3;
+  --error-border: #e6c6c6;
+  --shadow: rgba(0, 0, 0, 0.06);
+  --tooltip-bg: #1a1814;
+}
+
+/* No-JS fallback: follow the OS unless the page was stamped light. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #141311;
+    --surface: #1d1b18;
+    --surface-2: #26231f;
+    --surface-hover: #312d28;
+    --border: #3b3730;
+    --hairline: #2c2924;
+    --text: #ece8df;
+    --text-2: #a39e94;
+    --accent: #3a7350;
+    --accent-hover: #4a8f62;
+    --accent-text: #7cc492;
+    --on-accent: #ffffff;
+    --nav-bg: #0f0e0c;
+    --feature-bg: #0f0e0c;
+    --feature-border: #3b3730;
+    --btn-bg: #ece8df;
+    --btn-text: #141311;
+    --drop-hover-bg: #1e3226;
+    --soft-accent-bg: #1e3226;
+    --soft-accent-border: #35573f;
+    --row-highlight: #1e3226;
+    --code-bg: #2c2924;
+    --focus-soft: #35573f;
+    --error-text: #f0a3a3;
+    --error-bg: #3a1f1f;
+    --error-border: #5c3030;
+    --shadow: rgba(0, 0, 0, 0.35);
+    --tooltip-bg: #2c2924;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141311;
+  --surface: #1d1b18;
+  --surface-2: #26231f;
+  --surface-hover: #312d28;
+  --border: #3b3730;
+  --hairline: #2c2924;
+  --text: #ece8df;
+  --text-2: #a39e94;
+  --accent: #3a7350;
+  --accent-hover: #4a8f62;
+  --accent-text: #7cc492;
+  --on-accent: #ffffff;
+  --nav-bg: #0f0e0c;
+  --feature-bg: #0f0e0c;
+  --feature-border: #3b3730;
+  --btn-bg: #ece8df;
+  --btn-text: #141311;
+  --drop-hover-bg: #1e3226;
+  --soft-accent-bg: #1e3226;
+  --soft-accent-border: #35573f;
+  --row-highlight: #1e3226;
+  --code-bg: #2c2924;
+  --focus-soft: #35573f;
+  --error-text: #f0a3a3;
+  --error-bg: #3a1f1f;
+  --error-border: #5c3030;
+  --shadow: rgba(0, 0, 0, 0.35);
+  --tooltip-bg: #2c2924;
+}
+
+/* Theme toggle button (sits in the dark nav on every page). */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  margin-right: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: transparent;
+  color: #faf9f6;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.theme-toggle:hover { background: rgba(255, 255, 255, 0.08); }
+.theme-toggle:focus-visible { outline: 2px solid #f5c518; outline-offset: 2px; }

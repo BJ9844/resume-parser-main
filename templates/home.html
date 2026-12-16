@@ -1,0 +1,247 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResumeAI</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'theme/theme.css' %}?v=1">
+  <script src="{% static 'theme/theme.js' %}?v=1"></script>
+  <link rel="stylesheet" href="{% static 'home/css/home-style.css'%}?v=2">
+  <style>
+    /* Small additions to support 3 ranked predictions instead of 1.
+       Kept inline here so we don't have to touch home-style.css. */
+    .jt-predictions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .jt-prediction-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .jt-rank {
+      font-size: 0.75rem;
+      opacity: 0.6;
+      width: 1.5rem;
+    }
+    .jt-prediction-row .jt-value {
+      flex: 1;
+    }
+
+    /* Toggleable skill chips: clicking one HIGHLIGHTS it to include it in
+       the next prediction. Nothing is included by default -- only
+       skills the person actively clicks get sent to the model. */
+    .skills-chips .chip.skill-chip {
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .skills-chips .chip.skill-chip.chip-highlighted {
+      background-color: #f5c518;
+      color: #1a1a1a;
+    }
+    .skills-update-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .skills-update-hint {
+      font-size: 0.75rem;
+      opacity: 0.6;
+    }
+    .gen-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    #genOutput p {
+      margin: 0.4rem 0;
+    }
+    .gen-heading {
+      font-weight: 600;
+      margin: 0.9rem 0 0.35rem;
+    }
+    .gen-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+    #genOutput .chip.gen-invented {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    #genOutput .chip.gen-missing {
+      opacity: 0.55;
+      border: 1px dashed currentColor;
+    }
+    #genOutput ul {
+      margin: 0.4rem 0;
+      padding-left: 1.1rem;
+    }
+  </style>
+  <link rel="stylesheet" href="{% static 'home/css/insights.css' %}?v=5">
+</head>
+<body>
+
+<nav>
+  <div class="logo">ResumeAI</div>
+  <div class="nav-links">
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode">☾</button>
+    <!-- <a href="#">About</a>
+    <a href="#">How It Works</a>
+    <a href="#">Pricing</a> -->
+    {% if request.user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="btn-login">Dashboard</a>
+    {% else %}
+      <a href="{% url 'login' %}" class="btn-login">Login</a>
+    {% endif %}
+  </div>
+</nav>
+
+<main>
+
+  <!-- LEFT: PDF Showcase. Once a reading is shown, the preview collapses to
+       its title bar and the top-3 panel moves up here; clicking the bar
+       brings the preview back and the panel returns to the right column. -->
+  <div class="left-col" id="leftCol">
+  <div class="pdf-panel" id="pdfPanel">
+    <button type="button" class="panel-label panel-toggle" id="pdfToggle" aria-expanded="true" aria-controls="pdfFrameWrap">
+      <span>Resume preview</span>
+      <span class="toggle-hint" id="pdfToggleHint">Hide ▴</span>
+    </button>
+    <div class="pdf-frame-wrap" id="pdfFrameWrap">
+      {% if initial_pdf_url %}
+      <iframe id="pdfIframe" src="{{ initial_pdf_url }}" title="Resume PDF preview" width="100%" 
+        height="600px"></iframe>
+      <p style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+        PDF not visible? <a id="pdfOpenLink" href="{{ initial_pdf_url }}" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </p>
+      {% else %}
+      <iframe id="pdfIframe" src="{% static 'home/resume/demo_resume.pdf' %}" title="Resume PDF preview" width="100%" 
+        height="600px"></iframe>
+      <p style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+        PDF not visible? <a id="pdfOpenLink" href="{% static 'home/resume/demo_resume.pdf' %}" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-col">
+
+    <!-- Upload Panel -->
+    <div class="upload-panel">
+      <div class="panel-label">Upload Your Resume</div>
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".pdf" name="resume"/>
+        <p class="drop-main">Drag &amp; Drop your Resume PDF</p>
+        <p class="drop-sub">or <span class="browse-link">browse to upload</span></p>
+        <p class="drop-hint">PDF files only · Max 10 MB</p>
+      </div>
+      <div class="upload-footer">
+        <span class="file-name-display" id="fileName">No file selected</span>
+        <button class="btn-submit" id="submitBtn" disabled>Submit</button>
+      </div>
+    </div>
+
+    <!-- Extracted Data -->
+    <div class="extracted-panel">
+      <div class="panel-label">Extracted from the resume</div>
+      <div class="extracted-body">
+        <div class="field-row">
+          <div class="field-label">Skills</div>
+          <div class="skills-chips" id="skillsChips">
+            <span class="chip">Python</span>
+            <span class="chip">Django</span>
+            <span class="chip">React</span>
+            <span class="chip">SQL</span>
+            <span class="chip">AWS</span>
+          </div>
+          <div class="skills-update-row">
+            <span class="skills-update-hint">What-if: pick the skills you want to tell your story with, then re-read. Your education and experience lines are still included.</span>
+            <button class="btn-submit" id="updatePredictionBtn" disabled>Re-read with these skills</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">Experience</div>
+          <div class="skills-chips" id="experienceChips">
+            <span class="chip">Software Engineer</span>
+            <span class="chip">Backend Development</span>
+            <span class="chip">REST API Design</span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">Education</div>
+          <div class="skills-chips" id="educationChips">
+            <span class="chip">B.Sc. Computer Science</span>
+            <span class="chip">Data Structures</span>
+            <span class="chip">Database Systems</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Predicted Job Titles (top 3) for the selected model -->
+    <div class="job-title-panel" id="jobTitlePanel">
+      <div class="jt-head">
+        <div class="jt-label">How the AI reads you: top 3 job titles</div>
+        <label class="model-picker">
+          <span>Model</span>
+          <select id="modelSelect" aria-label="Choose which model reads your resume"></select>
+        </label>
+      </div>
+      <p class="model-about" id="modelAbout"></p>
+      <div class="jt-predictions-list" id="jtPredictionsList">
+        <div class="jt-prediction-row">
+          <span class="jt-rank">#1</span>
+          <div class="jt-value" id="predictedJobValue1">Upload a resume</div>
+          <div class="confidence-badge" id="confidenceBadge1">—</div>
+        </div>
+        <div class="jt-prediction-row">
+          <span class="jt-rank">#2</span>
+          <div class="jt-value" id="predictedJobValue2">—</div>
+          <div class="confidence-badge" id="confidenceBadge2">—</div>
+        </div>
+        <div class="jt-prediction-row">
+          <span class="jt-rank">#3</span>
+          <div class="jt-value" id="predictedJobValue3">—</div>
+          <div class="confidence-badge" id="confidenceBadge3">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generative models: they write their answer instead of scoring fixed classes -->
+    <div class="insight-panel" id="genPanel">
+      <div class="panel-label">Generative reading</div>
+      <div class="insight-body">
+        <div class="gen-actions">
+          <button type="button" class="btn-submit" id="genWriteBtn" disabled>Write a title</button>
+          <button type="button" class="btn-submit" id="genExplainBtn" disabled>Explain with quotes</button>
+        </div>
+        <div id="genOutput" aria-live="polite">
+          <span class="muted">Upload a resume, then ask a generative model to read it. It runs on this computer.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  ResumeAI · How AI Reads You · Statistical readings by ML models, not hiring advice
+</footer>
+
+{% csrf_token %}
+{{ initial_resume_state|json_script:"initialResumeState" }}
+
+<script src="{% static 'home/script/home-script.js' %}?v=11"></script>
+</body>
+</html>

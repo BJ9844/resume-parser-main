@@ -1,0 +1,158 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How AI Reads You · Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'theme/theme.css' %}?v=1">
+  <script src="{% static 'theme/theme.js' %}?v=1"></script>
+  <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}?v=3">
+</head>
+<body>
+
+<nav>
+  <a href="{% url 'home' %}" class="logo">ResumeAI</a>
+  <div class="nav-links">
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode">☾</button>
+    <a href="{% url 'home' %}" class="nav-btn">Read a resume</a>
+    <a href="{% url 'logout' %}" class="nav-btn secondary">Logout</a>
+  </div>
+</nav>
+
+<main class="viz-root">
+
+  <section class="hero">
+    <div>
+      <small>How AI reads you</small>
+      <h1 id="heroName">{{ request.user.fullname|default:request.user.username }}</h1>
+      <p id="heroLine">Loading your readings…</p>
+    </div>
+    <span class="badge" id="heroBadge" hidden></span>
+  </section>
+
+  <div class="empty" id="untrainedNote" hidden>
+    The models have not been trained yet. Run <code>python -m resume.ml.train_model</code> from the project folder.
+  </div>
+
+  <section class="stats-grid" aria-label="Summary">
+    <div class="stat"><div class="stat-label">Resumes uploaded</div><div class="stat-value" id="statResumes">—</div></div>
+    <div class="stat"><div class="stat-label">Readings</div><div class="stat-value" id="statUploads">—</div></div>
+    <div class="stat"><div class="stat-label">What-if experiments</div><div class="stat-value" id="statExperiments">—</div></div>
+    <div class="stat"><div class="stat-label">Models agreeing on you now</div><div class="stat-value" id="statAgreement">—</div></div>
+  </section>
+
+  <!-- 1. Story over time -->
+  <section class="card">
+    <header class="card-head">
+      <h2>1 · Your story over time</h2>
+      <p>Each point is one reading: an upload, or a what-if where you chose which skills to tell your story with. The line shows how confident each model was in its top answer. Hover a point for the job title it chose.</p>
+    </header>
+    <div class="empty" id="runsEmpty" hidden>No readings yet. <a href="{% url 'home' %}">Upload a resume</a> to start.</div>
+    <div class="legend" id="runsLegend"></div>
+    <div class="chart-box"><canvas id="runsChart" role="img" aria-label="Line chart: top-answer confidence per model across your readings"></canvas></div>
+    <div class="table-wrap">
+      <table class="data-table" id="runsTable">
+        <caption>Readings (table view)</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">When</th><th scope="col">Type</th><th scope="col">Skills used</th><th scope="col">Most common reading</th><th scope="col">Agreement</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. Why -->
+  <section class="card">
+    <header class="card-head">
+      <h2>2 · Why the AI read you this way</h2>
+      <p id="whyIntro">Your latest resume, read by your selected model.</p>
+    </header>
+    <div class="two-col">
+      <div>
+        <h3 class="sub">Words that pushed the model</h3>
+        <div class="hbars" id="whyBars"></div>
+        <p class="hint">Words appear as the model sees them: lower-cased and stemmed.</p>
+      </div>
+      <div>
+        <h3 class="sub" id="alignTitle">Your skills compared with typical resumes for this role</h3>
+        <p class="coverage" id="alignCoverage"></p>
+        <div class="chip-group">
+          <div class="chip-label">✓ Typical skills you mention</div>
+          <div class="chips" id="alignShared"></div>
+        </div>
+        <div class="chip-group">
+          <div class="chip-label">○ Typical skills you don't mention</div>
+          <div class="chips" id="alignMissing"></div>
+        </div>
+        <p class="hint">"Typical" means the 10 skills listed most often for this job title in the training data. That is a statistical pattern, not a requirement.</p>
+      </div>
+    </div>
+    <h3 class="sub">Every model on your latest version</h3>
+    <div class="table-wrap">
+      <table class="data-table" id="latestTable">
+        <thead><tr><th scope="col">Model</th><th scope="col">1st</th><th scope="col">2nd</th><th scope="col">3rd</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. Model comparison -->
+  <section class="card">
+    <header class="card-head">
+      <h2>3 · How trustworthy are the readers?</h2>
+      <p>All four models were trained on the same data with the same split. In the training resumes the job title is written into the text, so a model can score highly just by reading the title. The chart shows what happens when the title is hidden.</p>
+    </header>
+    <div class="legend" id="modelsLegend"></div>
+    <div class="chart-box"><canvas id="modelsChart" role="img" aria-label="Grouped bar chart: model accuracy with and without the job title in the text"></canvas></div>
+    <div class="table-wrap">
+      <table class="data-table" id="modelsTable">
+        <caption>Model metrics (table view; held-out test set of <span id="testSize">—</span> resumes)</caption>
+        <thead><tr>
+          <th scope="col">Model</th>
+          <th scope="col" class="num">Trained with title, tested with title</th>
+          <th scope="col" class="num">Trained with title, tested without</th>
+          <th scope="col" class="num">Trained without title (used in app)</th>
+          <th scope="col" class="num">Top-3 accuracy (app)</th>
+          <th scope="col" class="num">Macro-F1 (app)</th>
+          <th scope="col" class="num">Training time</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. Dataset lens -->
+  <section class="card">
+    <header class="card-head">
+      <h2>4 · The dataset behind the readings</h2>
+      <p>A model can only read you through the examples it learned from. These are the facts about those examples.</p>
+    </header>
+    <div class="stats-grid small" id="datasetTiles"></div>
+    <div class="two-col">
+      <div>
+        <h3 class="sub">Most common skills in the training data</h3>
+        <div class="hbars" id="skillBars"></div>
+      </div>
+      <div>
+        <h3 class="sub">Job titles the app model mixes up most</h3>
+        <div class="table-wrap">
+          <table class="data-table" id="confusionTable">
+            <thead><tr><th scope="col">Actual</th><th scope="col">Read as</th><th scope="col" class="num">Times</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <h3 class="sub">Limitations and bias</h3>
+    <ul class="limits" id="limitsList"></ul>
+  </section>
+
+</main>
+
+<footer>ResumeAI · How AI Reads You · FGCT6020 NLP project. Statistical readings, not hiring advice.</footer>
+
+{{ payload|json_script:"dashboardPayload" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{% static 'dashboard/dashboard.js' %}?v=2"></script>
+</body>
+</html>

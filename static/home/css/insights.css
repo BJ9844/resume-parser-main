@@ -1,0 +1,130 @@
+/* "How AI reads you" additions to the home page: model picker,
+   the model comparison table and the transparency note. */
+
+.job-title-panel {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+.jt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.jt-head .jt-label { margin-bottom: 0; }
+
+.model-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #a5a19a;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.model-picker select {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #faf9f6;
+  background: #2b2823;
+  border: 1px solid #4a463f;
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+}
+
+.model-picker select:focus-visible {
+  outline: 2px solid #f5c518;
+  outline-offset: 2px;
+}
+
+.model-about {
+  color: #a5a19a;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  min-height: 1em;
+}
+
+.insight-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px var(--shadow);
+}
+
+.insight-body {
+  padding: 1rem 1.25rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.insight-hint,
+.muted {
+  font-size: 0.74rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+/* Word-contribution bars */
+
+
+
+
+
+.ai-note {
+  font-size: 0.74rem;
+  color: var(--text-2);
+  line-height: 1.45;
+  border-left: 3px solid var(--border);
+  padding: 0.2rem 0 0.2rem 0.7rem;
+}
+
+/* Rank numbers sit on the dark panel: give them a light secondary ink. */
+.job-title-panel .jt-rank {
+  color: #a5a19a;
+  opacity: 1;
+  font-weight: 600;
+}
+
+/* Collapsible resume preview (left column) */
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.left-col .pdf-panel { flex: 1; }
+.left-col .pdf-panel.is-collapsed { flex: 0 0 auto; }
+.pdf-panel.is-collapsed .pdf-frame-wrap { display: none; }
+
+.panel-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pdf-panel.is-collapsed .panel-toggle { border-bottom: 0; }
+.panel-toggle:hover { background: var(--surface-hover); }
+.panel-toggle:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+
+.toggle-hint {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+}
