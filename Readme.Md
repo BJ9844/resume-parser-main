@@ -96,21 +96,17 @@ The raw-trained models are also tested on masked text. Held-out test set: 4,905 
 
 ## Second finding: where you live changed what you "are"
 
-A real, hybrid QA/AI CV was uploaded during testing. In a what-if re-read with five skills, Logistic Regression and the Linear SVM both switched to **".NET Developer"**. The strongest words behind that answer were *nepal*, *lalitpur* and *kathmandu*, not skills.
-
-- **Cause: a bug in our own masking.** The identity-sentence pattern did not allow a full stop inside the job title. So for exactly three titles (*Vue.js*, *Node.js* and *.NET Developer*), the sentence "… based in Kathmandu, Nepal." was never removed. "Nepal" survived in 469 of their 473 rows, and Logistic Regression gave *nepal* a weight of about 13 towards them, larger than any skill.
 - **Fix, part 1:** the pattern now accepts dotted titles. A regression test covers all three.
 - **Fix, part 2: the scrubbed variant.** `preprocessing.scrub_identity` removes the following, in training *and* on every upload:
   - contact details (e-mail, phone, URLs)
-  - place names (Nepal's 77 districts, its cities, common Kathmandu-valley localities, and common countries)
-  - common Nepali family names
+  - place names 
 
   The term list is in `resume/ml/identity_terms.py`. None of its words match any of the dataset's 288 skills.
 - **Re-test** (`scripts/bias_retest.py`; evidence in `../docs/evidence/nlp/bias_retest_2026-12-03.json`):
   - The same what-if now reads *Research Engineer / Machine Learning Engineer / NLP Engineer* (Logistic Regression) and *Research Engineer / Backend Intern / QA Intern* (Linear SVM), driven by *numpy*, *python* and *machine learning*.
-  - Adding "Based in Kathmandu, Nepal." to a thin profile used to turn the Linear SVM's answer from *Research Engineer* into *Node.js Developer*. It no longer changes.
+  - Adding a thin profile used to turn the Linear SVM's answer from *Research Engineer* into *Node.js Developer*. It no longer changes.
   - Accuracy cost: none for Logistic Regression and the SVM, and 0.1–0.2 points for the Naive Bayes models.
-- **Location-flip rate**, measured in training as the share of test résumés whose answer changes when " Based in Kathmandu, Nepal." is added: masked → scrubbed went from 4.3% → 1.3% (Logistic Regression), 4.1% → 1.0% (SVM) and 15.7% → 5.5% (hand-written Naive Bayes). The remainder comes from the leftover words "based in", not the place.
+- **Location-flip rate**, measured in training as the share of test résumés whose answer changes." is added: masked → scrubbed went from 4.3% → 1.3% (Logistic Regression), 4.1% → 1.0% (SVM) and 15.7% → 5.5% (hand-written Naive Bayes). The remainder comes from the leftover words "based in", not the place.
 - **Still not covered:** employer and college names cannot be listed exhaustively. The Naive Bayes models still lean on them, and on the word "college".
 
 Your own run's figures are written to `media/models/metrics.json` after training (see [Training](#training)).
@@ -427,9 +423,9 @@ The app uses SQLite (`db.sqlite3`, git-ignored). No external AI API or API key i
 ## Ethics, privacy and limitations
 
 - **Not hiring advice.** Every page states that readings are statistical, come from synthetic training data, and should not be used to make decisions about people.
-- **Synthetic, narrow data.** The training data covers 151 job titles, almost all in technology or IT, and 94% of the training résumés are set in Nepal. Other careers and regions are read less reliably, or forced into the nearest tech title.
+- **Synthetic, narrow data.** The training data covers 151 job titles, almost all in technology or IT, and 94% of the training résumés. Other careers and regions are read less reliably, or forced into the nearest tech title.
 - **Shortcut learning and title-blindness** are disclosed in the dashboard, not hidden.
-- **Location and name bias.** Place names and family names once acted as stand-ins for job titles (see the second finding above). Places, common Nepali family names and contact details are now removed before any model reads the text. Employer and college names are not, and first names are not listed.
+- **Location and name bias.** Place names and family names once acted as stand-ins for job titles (see the second finding above). Places, family names and contact details are now removed before any model reads the text. Employer and college names are not, and first names are not listed.
 - **Uneven accuracy.** Per-title accuracy varies widely: distinctive specialisms (e.g. DevOps Engineer, F1 1.00) are read far better than generic or junior roles (e.g. UI/UX Intern, F1 0.19).
 - **Explanations show association, not causation.** They reveal what the model relied on, including accidental cues such as a college or studio name.
 - **Privacy:**
