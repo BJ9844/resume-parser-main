@@ -1,0 +1,7 @@
+# Optional: the generative readers. The app and classifiers run without these.
+#   pip install -r requirements.txt -r requirements-genai.txt
+torch==2.15.0
+transformers==5.27.0
+sentencepiece==0.2.3
+# only for the external check (python -m resume.genai.external)
+pyarrow==26.0.1
