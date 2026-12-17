@@ -1,13 +1,3 @@
-"""
-End-to-end smoke test with the REAL trained models (media/models/).
-
-Uses a throwaway SQLite database and media folder, so the project's own
-db.sqlite3 and uploads are never touched. Prints what each step returned and
-saves a JSON transcript for the portfolio evidence folder.
-
-    venv\\Scripts\\python scripts\\smoke_test.py [--out ../docs/evidence/nlp/smoke_test.json]
-"""
-
 import argparse
 import json
 import os
@@ -21,18 +11,18 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "resume_parser.settings")
 
 TMP = Path(tempfile.mkdtemp(prefix="smoke_"))
 
-from django.conf import settings  # noqa: E402
+from django.conf import settings
 
 settings.DATABASES["default"]["NAME"] = str(TMP / "smoke.sqlite3")
 settings.MEDIA_ROOT = str(TMP / "media")
 settings.ALLOWED_HOSTS = ["testserver", "localhost"]
 
-import django  # noqa: E402
+import django
 
 django.setup()
 
-from django.core.management import call_command  # noqa: E402
-from django.test import Client  # noqa: E402
+from django.core.management import call_command
+from django.test import Client
 
 
 def short(comparison):
@@ -77,7 +67,6 @@ def main():
         }
         resume_id = data["resume_id"]
 
-    # What-if on the hybrid resume: tell the story with design skills only, then with code skills only.
     for label, skills in (("design_only", ["figma", "wireframing", "prototyping", "user research", "adobe xd"]),
                           ("code_only", ["javascript", "react", "html", "css"])):
         r = client.post("/upload-resume/update-prediction/",
