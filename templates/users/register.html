@@ -161,7 +161,7 @@
               maxlength="10"
               inputmode="numeric"
               pattern="9[0-9]{9}"
-              oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">          
+              oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
     <input type="text" name="location" placeholder="Location">
           <button type="submit">Register</button>
         </form>
@@ -182,7 +182,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const phone = form.phone;
     const location = form.location;
 
-    // Create error box if it doesn't exist
     let errorBox = document.getElementById("formError");
 
     if (!errorBox) {
@@ -191,18 +190,18 @@ document.addEventListener("DOMContentLoaded", () => {
         form.parentNode.insertBefore(errorBox, form);
     }
 
-    function showError(message) {
+    function show(message) {
         errorBox.innerHTML = `<div class="error">${message}</div>`;
     }
 
-    function clearError() {
+    function unmark() {
         errorBox.innerHTML = "";
     }
 
     function invalid(input, message) {
         input.style.borderColor = "#d33";
         input.style.background = "#fff5f5";
-        showError(message);
+        show(message);
         return false;
     }
 
@@ -212,7 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    function validateUsername() {
+    function account() {
         const value = username.value.trim();
 
         if (value.length < 3)
@@ -228,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    function validateEmail() {
+    function mail() {
         const value = email.value.trim();
 
         const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -240,7 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    function validatePassword() {
+    function secret() {
         const value = password.value;
 
         if (value.length < 8)
@@ -262,7 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    function validateFullname() {
+    function person() {
         const value = fullname.value.trim();
 
         if (value === "") {
@@ -281,7 +280,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    function validatePhone() {
+    function mobile() {
         const value = phone.value.trim();
 
         if (value === "") {
@@ -297,7 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    function validateLocation() {
+    function address() {
         const value = location.value.trim();
 
         if (value === "") {
@@ -316,49 +315,47 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    // Real-time validation
     username.addEventListener("input", () => {
-        clearError();
-        validateUsername();
+        unmark();
+        account();
     });
 
     email.addEventListener("input", () => {
-        clearError();
-        validateEmail();
+        unmark();
+        mail();
     });
 
     password.addEventListener("input", () => {
-        clearError();
-        validatePassword();
+        unmark();
+        secret();
     });
 
     fullname.addEventListener("input", () => {
-        clearError();
-        validateFullname();
+        unmark();
+        person();
     });
 
     phone.addEventListener("input", () => {
-        clearError();
-        validatePhone();
+        unmark();
+        mobile();
     });
 
     location.addEventListener("input", () => {
-        clearError();
-        validateLocation();
+        unmark();
+        address();
     });
 
-    // Form submit
     form.addEventListener("submit", function(e) {
 
-        clearError();
+        unmark();
 
         const ok =
-            validateUsername() &&
-            validateEmail() &&
-            validatePassword() &&
-            validateFullname() &&
-            validatePhone() &&
-            validateLocation();
+            account() &&
+            mail() &&
+            secret() &&
+            person() &&
+            mobile() &&
+            address();
 
         if (!ok) {
             e.preventDefault();
