@@ -6,6 +6,13 @@ PHONE_PATTERN = re.compile(r"(?:\+?\d{1,3}[\s\-]?)?(?:\(?\d{2,4}\)?[\s\-]?)?\d{3
 YEAR_PATTERN = re.compile(r"(19|20)\d{2}")
 
 
+SECTION_HEADERS = {
+    "skills": ["skills", "technical skills", "competencies", "tech stack"],
+    "education": ["education", "academic", "qualification"],
+    "experience": ["experience", "work experience", "employment", "professional experience"],
+    "projects": ["projects", "personal projects"],
+    "certifications": ["certifications", "certificates", "licenses"],
+}
 
 
 SKILLS_LIST = [
