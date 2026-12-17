@@ -1,14 +1,3 @@
-"""
-Generate fictional demo resumes (PDF) for testing, screenshots and the
-portfolio, so no real person's resume is ever shown.
-
-    venv\\Scripts\\python scripts\\make_demo_resumes.py
-
-Writes:
-  static/home/resume/demo_resume.pdf        (shown on the home page by default)
-  static/home/resume/demo_resume_hybrid.pdf (a deliberately ambiguous story)
-"""
-
 from pathlib import Path
 
 from fpdf import FPDF
@@ -72,7 +61,7 @@ DEMOS = {
 }
 
 
-def build(filename: str, spec: dict) -> Path:
+def build(filename, spec):
     pdf = FPDF(format="A4")
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
