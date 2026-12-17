@@ -1,54 +1,25 @@
-"""
-pdf_parser.py
-
-Reads a PDF resume, pulls out the raw text, and then tries to find useful
-pieces of information in that text: name, email, phone, skills, education,
-experience, projects, and certifications.
-
-This file does NOT use any fancy libraries beyond "re" (regular
-expressions) plus pdfplumber/PyPDF2 for reading the PDF itself.
-"""
-
 import re
 
-
-# --- Patterns used to find emails, phone numbers, and years -----------------
 
 EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_PATTERN = re.compile(r"(?:\+?\d{1,3}[\s\-]?)?(?:\(?\d{2,4}\)?[\s\-]?)?\d{3,4}[\s\-]?\d{3,4}")
 YEAR_PATTERN = re.compile(r"(19|20)\d{2}")
 
 
-# --- Words that usually appear as section titles on a resume ---------------
 
-SECTION_HEADERS = {
-    "skills": ["skills", "technical skills", "competencies", "tech stack"],
-    "education": ["education", "academic", "qualification"],
-    "experience": ["experience", "work experience", "employment", "professional experience"],
-    "projects": ["projects", "personal projects"],
-    "certifications": ["certifications", "certificates", "licenses"],
-}
-
-
-# --- Big list of known skill words/phrases we try to detect -----------------
-# Grouped into sections just to make the list easier to read and update.
 
 SKILLS_LIST = [
-    # Programming Languages
     "python", "java", "javascript", "typescript", "c", "c++", "c#",
     "ruby", "php", "swift", "kotlin", "go", "rust", "scala", "r",
     "matlab", "perl", "dart", "bash", "shell", "vba",
 
-    # Web Frameworks & Libraries
     "django", "flask", "fastapi", "react", "angular", "vue",
     "node.js", "nodejs", "express", "spring", "laravel",
     "asp.net", "next.js", "jquery", "bootstrap", "tailwind",
 
-    # Databases
     "sql", "mysql", "postgresql", "sqlite", "mongodb", "redis",
     "cassandra", "oracle", "firebase", "dynamodb",
 
-    # Data Science / ML / AI
     "machine learning", "deep learning", "nlp",
     "natural language processing", "computer vision",
     "data science", "data analysis", "data mining",
@@ -56,15 +27,12 @@ SKILLS_LIST = [
     "pandas", "numpy", "matplotlib", "seaborn",
     "opencv", "nltk", "spacy",
 
-    # Cloud & DevOps
     "aws", "azure", "google cloud", "gcp", "docker",
     "kubernetes", "jenkins", "ci/cd", "terraform",
     "ansible", "linux", "nginx",
 
-    # Version Control
     "git", "github", "gitlab", "bitbucket",
 
-    # Other Tools & Skills
     "rest api", "graphql", "microservices", "agile", "scrum",
     "jira", "excel", "power bi", "tableau",
     "html", "css", "figma", "photoshop",
@@ -73,7 +41,6 @@ SKILLS_LIST = [
     "autocad", "solidworks",
     "accounting", "tally", "sap",
 
-    # Added from an earlier resume dataset (enterprise / Java / SQL roles)
     "html5", "css3", "xml", "json", "xhtml",
     "ajax", "jquery ui", "js",
     "spring boot", "spring mvc", "spring framework", "angularjs", "angular js",
@@ -99,62 +66,47 @@ SKILLS_LIST = [
     "full stack", "full stack development", "reactjs", "react js", "tailwindcss",
     "project management", "business analysis", "sdlc", "waterfall", "troubleshooting",
 
-    # Added to match the skills used in our training dataset (so resumes
-    # using these exact words actually get picked up instead of ignored).
-
-    # QA / Testing tools
     "selenium", "jmeter", "postman", "cypress", "testng", "api testing",
     "manual testing", "automation testing", "regression testing",
     "load testing", "test case design", "bug tracking",
 
-    # Security tools
     "burp suite", "nmap", "metasploit", "wireshark", "siem",
     "penetration testing", "vulnerability assessment", "digital forensics",
     "incident response", "iso 27001", "soc operations",
 
-    # AI / ML / data extras
     "llms", "prompt engineering", "generative ai", "mlops", "airflow",
 
-    # Mobile / game / emerging tech
     "flutter", "react native", "objective-c", "unreal engine",
     "game physics", "app store deployment", "play store deployment",
     "ar kit", "vr development", "embedded c", "arduino", "raspberry pi",
     "iot protocols", "robotics control systems",
     "solidity", "ethereum", "smart contracts", "web3.js", "blockchain architecture",
 
-    # DevOps / cloud extras
     "infrastructure as code", "bash scripting", "linux administration",
     "linux basics", "basic networking", "windows server", "cisco routers",
     "server maintenance", "backup solutions", "backup & recovery",
     "firewall configuration", "hardware troubleshooting", "tcp/ip", "ticketing systems",
 
-    # Database extras
     "database design", "data modeling", "query optimization", "indexing", "replication",
 
-    # Design / UX extras
     "adobe xd", "sketch", "after effects", "wireframing",
     "prototyping", "user research", "interaction design", "design systems",
     "usability testing",
 
-    # Product / project management extras
     "product roadmapping", "stakeholder management", "stakeholder communication",
     "requirement gathering", "user stories", "sprint planning", "risk management",
     "risk assessment", "kpi tracking", "project coordination", "business process mapping",
 
-    # ERP / CRM extras
     "odoo", "dynamics 365", "erp implementation", "crm configuration",
     "crm tools", "workflow automation",
 
-    # Marketing extras
     "seo", "seo basics", "google analytics", "google ads",
     "social media marketing", "email marketing", "marketing automation",
     "hubspot", "a/b testing", "content marketing",
 
-    # Technical writing extras
     "technical writing", "markdown", "docs-as-code", "api documentation",
     "swagger/openapi", "style guides", "content structuring", "editing",
 
-    # Leadership / architecture extras
     "system design", "architecture patterns", "cloud architecture",
     "scalability planning", "code review", "mentoring", "team leadership",
     "technical strategy", "cross-team collaboration", "budgeting",
@@ -163,13 +115,10 @@ SKILLS_LIST = [
     "plugin development", "theme development", "responsive design",
     "oop",
 
-    # Soft skills that show up a lot in entry-level / internship resumes
     "communication", "teamwork", "problem solving", "research",
     "quick learning",
 ]
 
-
-# --- Words/phrases that help us guess education and experience entries -----
 
 DEGREE_HINTS = ("bachelor", "master", "b.sc", "m.sc", "btech", "mtech", "phd", "mba", "bs", "ms", "bsc (hons)")
 INSTITUTION_HINTS = ("college", "university", "institute", "school", "faculty", "campus")
@@ -187,15 +136,9 @@ EXPERIENCE_TITLE_HINTS = (
 )
 
 
-def extract_text_from_pdf(file_obj):
-    """
-    Try to read the text out of a PDF file.
-    First we try the "pdfplumber" library. If that does not work for some
-    reason, we fall back to "PyPDF2" instead.
-    """
+def convert(file_obj):
     text_parts = []
 
-    # First attempt: pdfplumber
     try:
         import pdfplumber
 
@@ -208,12 +151,10 @@ def extract_text_from_pdf(file_obj):
 
         if text_parts:
             full_text = "\n".join(text_parts)
-            return _sanitize_extracted_text(full_text)
+            return sanitize(full_text)
     except Exception:
-        # If pdfplumber fails for any reason, just move on and try PyPDF2.
         pass
 
-    # Second attempt: PyPDF2
     try:
         from PyPDF2 import PdfReader
 
@@ -227,21 +168,14 @@ def extract_text_from_pdf(file_obj):
         return ""
 
     full_text = "\n".join(text_parts)
-    return _sanitize_extracted_text(full_text)
+    return sanitize(full_text)
 
 
-def _sanitize_extracted_text(text):
-    # Some databases (like PostgreSQL) don't allow NUL bytes in text
-    # columns, so we replace them with a space just to be safe.
+def sanitize(text):
     return text.replace("\x00", " ")
 
 
-def parse_resume_text(raw_text):
-    """
-    Take the raw text pulled from a PDF and try to pull out useful
-    information from it: name, email, phone, skills, education,
-    experience, projects, and certifications.
-    """
+def parse(raw_text):
     lines = []
     for line in raw_text.splitlines():
         line = line.strip()
@@ -250,18 +184,18 @@ def parse_resume_text(raw_text):
 
     lowered_lines = [line.lower() for line in lines]
 
-    email = _extract_first_match(EMAIL_PATTERN, raw_text)
-    phone = _extract_first_match(PHONE_PATTERN, raw_text)
-    name = _extract_name(lines, email)
-    location = _extract_location(lines)
+    email = search(EMAIL_PATTERN, raw_text)
+    phone = search(PHONE_PATTERN, raw_text)
+    name = fullname(lines, email)
+    location = place(lines)
 
-    sections = _extract_sections(lines, lowered_lines)
+    sections = divide(lines, lowered_lines)
 
-    skills = _extract_skills(sections.get("skills", []), raw_text)
-    education = _extract_education(sections.get("education", []), lines)
-    experience = _extract_experience(sections.get("experience", []), lines)
-    projects = _extract_bulleted_items(sections.get("projects", []))
-    certifications = _extract_bulleted_items(sections.get("certifications", []))
+    skills = abilities(sections.get("skills", []), raw_text)
+    education = schooling(sections.get("education", []), lines)
+    experience = employment(sections.get("experience", []), lines)
+    projects = bullets(sections.get("projects", []))
+    certifications = bullets(sections.get("certifications", []))
 
     return {
         "personal_info": {
@@ -278,19 +212,14 @@ def parse_resume_text(raw_text):
     }
 
 
-def _extract_first_match(pattern, text):
-    """Return the first match of a regex pattern"""
+def search(pattern, text):
     match = pattern.search(text)
     if match:
         return match.group(0).strip()
     return None
 
 
-def _extract_name(lines, email):
-    """
-    Guess the person's name.(2-4 words, no digits,
-    not the email, and not a word like resume or CV)
-    """
+def fullname(lines, email):
     for line in lines[:6]:
         word_count = len(line.split())
         has_digit = any(character.isdigit() for character in line)
@@ -308,8 +237,7 @@ def _extract_name(lines, email):
     return None
 
 
-def _extract_location(lines):
-    """looks for a line containing an address or location keyword"""
+def place(lines):
     location_keywords = ("address", "location", "based in")
 
     for line in lines:
@@ -324,11 +252,7 @@ def _extract_location(lines):
     return None
 
 
-def _extract_sections(lines, lowered_lines):
-    """
-    Reads the resume line by line, identifies section by section headings and stores each following
-    line under the correct section untill next section is found
-    """
+def divide(lines, lowered_lines):
     current_section = None
     sections = {}
     for section_name in SECTION_HEADERS:
@@ -341,7 +265,7 @@ def _extract_sections(lines, lowered_lines):
         matched_section = None
         for section_name, headers in SECTION_HEADERS.items():
             for header in headers:
-                if _is_section_header_line(line, lower, header):
+                if heading(line, lower, header):
                     matched_section = section_name
                     break
             if matched_section:
@@ -357,8 +281,7 @@ def _extract_sections(lines, lowered_lines):
     return sections
 
 
-def _is_section_header_line(original_line, lowered_line, header):
-    """Decide if a single line looks like a section title"""
+def heading(original_line, lowered_line, header):
     stripped = original_line.strip()
     if not stripped:
         return False
@@ -376,11 +299,7 @@ def _is_section_header_line(original_line, lowered_line, header):
     return False
 
 
-def _extract_skills(skill_lines, raw_text):
-    """
-    Searches the resume for known skills by checking the Skills section first and 
-    then the rest of the resume to find any skills mentioned anywhere
-    """
+def abilities(skill_lines, raw_text):
     if skill_lines:
         skill_text = " ".join(skill_lines) + " " + raw_text
     else:
@@ -409,9 +328,6 @@ def _extract_skills(skill_lines, raw_text):
             found.append(skill)
             seen.add(skill)
 
-
-    # If no known skills are found, it splits the Skills section into individual items
-    # so that useful skills can still be extracted
     if skill_lines and not found:
         inferred = []
         for line in skill_lines:
@@ -425,8 +341,7 @@ def _extract_skills(skill_lines, raw_text):
     return found[:25]
 
 
-def _extract_education(education_lines, all_lines):
-    """Pull out lines that look like education entries (degree, school, etc.)"""
+def schooling(education_lines, all_lines):
     source = education_lines if education_lines else all_lines
 
     entries = []
@@ -471,8 +386,7 @@ def _extract_education(education_lines, all_lines):
     return entries[:5]
 
 
-def _extract_experience(experience_lines, all_lines):
-    """Pull out lines that look like job titles/experience entries."""
+def employment(experience_lines, all_lines):
     source = experience_lines if experience_lines else all_lines
 
     entries = []
@@ -533,9 +447,7 @@ def _extract_experience(experience_lines, all_lines):
     return entries[:8]
 
 
-def _extract_bulleted_items(lines):
-    """Removes bullet points and numbering from the beginning of each line 
-       to make the text clean and easy to process"""
+def bullets(lines):
     cleaned = []
     for line in lines:
         item = re.sub(r"^[•\-\*\d\.\)\s]+", "", line).strip()
@@ -544,11 +456,7 @@ def _extract_bulleted_items(lines):
     return cleaned[:10]
 
 
-def looks_like_resume(parsed_data, raw_text):
-    """
-    Checks whether the uploaded PDF looks like a resume by looking for common resume details
-    such as contact information, skills, education, or work experience before processing it further
-    """
+def looks(parsed_data, raw_text):
     if not raw_text or len(raw_text.strip()) < 50:
         return False
 
@@ -559,7 +467,6 @@ def looks_like_resume(parsed_data, raw_text):
     has_education = len(parsed_data.get("education", [])) >= 1
     has_experience = len(parsed_data.get("experience", [])) >= 1
 
-    # A real resume will almost always match at least one of these.
     if has_contact_info or has_skills or has_education or has_experience:
         return True
 
