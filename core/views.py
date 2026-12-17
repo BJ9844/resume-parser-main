@@ -3,7 +3,7 @@ from django.shortcuts import render
 from resume.ml import registry
 from resume.models import Resume
 from resume.services import insights
-from resume.services.pdf_parser import parse_resume_text
+from resume.services.pdf_parser import parse
 
 
 def home(request):
@@ -15,9 +15,9 @@ def home(request):
         "comparison": [],
         "agreement": {},
         "resume_url": "",
-        "models": registry.available_models(),
-        "default_model": registry.default_model_key(),
-        "selected_model": registry.default_model_key(),
+        "models": registry.catalog(),
+        "default_model": registry.fallback(),
+        "selected_model": registry.fallback(),
     }
 
     latest_resume = None
@@ -29,7 +29,6 @@ def home(request):
             .first()
         )
     elif request.session.get("resume_id"):
-        # Guests can continue from same-browser uploads.
         latest_resume = (
             Resume.objects.filter(id=request.session["resume_id"], user__isnull=True)
             .prefetch_related("experience_set", "education_set")
@@ -37,7 +36,7 @@ def home(request):
         )
 
     if latest_resume:
-        parsed = parse_resume_text(latest_resume.rawText or "")
+        parsed = parse(latest_resume.rawText or "")
         db_experience = [
             {"job_title": exp.jobTitle, "company_name": exp.companyName, "description": exp.description}
             for exp in latest_resume.experience_set.all()
@@ -56,8 +55,8 @@ def home(request):
         if db_education:
             parsed["education"] = db_education
 
-        comparison = insights.latest_comparison(latest_resume)
-        selected = latest_resume.model_key or registry.default_model_key()
+        comparison = insights.history(latest_resume)
+        selected = latest_resume.model_key or registry.fallback()
         chosen = insights.pick(comparison, selected)
 
         initial_state.update({
@@ -80,4 +79,3 @@ def home(request):
         "initial_pdf_url": initial_state["resume_url"],
     }
     return render(request, "home.html", context)
-
