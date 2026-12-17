@@ -10,8 +10,6 @@
   <script src="{% static 'theme/theme.js' %}?v=1"></script>
   <link rel="stylesheet" href="{% static 'home/css/home-style.css'%}?v=2">
   <style>
-    /* Small additions to support 3 ranked predictions instead of 1.
-       Kept inline here so we don't have to touch home-style.css. */
     .jt-predictions-list {
       display: flex;
       flex-direction: column;
@@ -33,9 +31,6 @@
       flex: 1;
     }
 
-    /* Toggleable skill chips: clicking one HIGHLIGHTS it to include it in
-       the next prediction. Nothing is included by default -- only
-       skills the person actively clicks get sent to the model. */
     .skills-chips .chip.skill-chip {
       cursor: pointer;
       user-select: none;
@@ -94,9 +89,6 @@
   <div class="logo">ResumeAI</div>
   <div class="nav-links">
     <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode">☾</button>
-    <!-- <a href="#">About</a>
-    <a href="#">How It Works</a>
-    <a href="#">Pricing</a> -->
     {% if request.user.is_authenticated %}
       <a href="{% url 'dashboard' %}" class="btn-login">Dashboard</a>
     {% else %}
@@ -107,9 +99,6 @@
 
 <main>
 
-  <!-- LEFT: PDF Showcase. Once a reading is shown, the preview collapses to
-       its title bar and the top-3 panel moves up here; clicking the bar
-       brings the preview back and the panel returns to the right column. -->
   <div class="left-col" id="leftCol">
   <div class="pdf-panel" id="pdfPanel">
     <button type="button" class="panel-label panel-toggle" id="pdfToggle" aria-expanded="true" aria-controls="pdfFrameWrap">
@@ -118,13 +107,13 @@
     </button>
     <div class="pdf-frame-wrap" id="pdfFrameWrap">
       {% if initial_pdf_url %}
-      <iframe id="pdfIframe" src="{{ initial_pdf_url }}" title="Resume PDF preview" width="100%" 
+      <iframe id="pdfIframe" src="{{ initial_pdf_url }}" title="Resume PDF preview" width="100%"
         height="600px"></iframe>
       <p style="padding: 0.5rem 1rem; font-size: 0.8rem;">
         PDF not visible? <a id="pdfOpenLink" href="{{ initial_pdf_url }}" target="_blank" rel="noopener noreferrer">Open in new tab</a>
       </p>
       {% else %}
-      <iframe id="pdfIframe" src="{% static 'home/resume/demo_resume.pdf' %}" title="Resume PDF preview" width="100%" 
+      <iframe id="pdfIframe" src="{% static 'home/resume/demo_resume.pdf' %}" title="Resume PDF preview" width="100%"
         height="600px"></iframe>
       <p style="padding: 0.5rem 1rem; font-size: 0.8rem;">
         PDF not visible? <a id="pdfOpenLink" href="{% static 'home/resume/demo_resume.pdf' %}" target="_blank" rel="noopener noreferrer">Open in new tab</a>
@@ -134,10 +123,8 @@
   </div>
   </div>
 
-  <!-- RIGHT COLUMN -->
   <div class="right-col">
 
-    <!-- Upload Panel -->
     <div class="upload-panel">
       <div class="panel-label">Upload Your Resume</div>
       <div class="drop-zone" id="dropZone">
@@ -152,7 +139,6 @@
       </div>
     </div>
 
-    <!-- Extracted Data -->
     <div class="extracted-panel">
       <div class="panel-label">Extracted from the resume</div>
       <div class="extracted-body">
@@ -189,7 +175,6 @@
       </div>
     </div>
 
-    <!-- Predicted Job Titles (top 3) for the selected model -->
     <div class="job-title-panel" id="jobTitlePanel">
       <div class="jt-head">
         <div class="jt-label">How the AI reads you: top 3 job titles</div>
@@ -218,7 +203,6 @@
       </div>
     </div>
 
-    <!-- Generative models: they write their answer instead of scoring fixed classes -->
     <div class="insight-panel" id="genPanel">
       <div class="panel-label">Generative reading</div>
       <div class="insight-body">
